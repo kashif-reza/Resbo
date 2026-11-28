@@ -1,4 +1,4 @@
-# Resbo 🤖
+# Resbo 
 
 ### Research Made Interactive. Participation Made Fun.
 
