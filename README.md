@@ -87,3 +87,19 @@ Our vision is to transform traditional research participation into an interactiv
 ---
 
 **Resbo — Research Meets Interaction.**
+
+## 🧪 Interactive Showcase (Current Demo) vs. Production Launch
+
+### Currently Demo-Only (Local Browser Showcase)
+- **Persistence (`localStorage` Repository Pattern)**: All user profiles, avatar unlocks, projects, responses, guilds, and streaks are stored locally in browser `localStorage` via `src/repositories/resboRepository.ts`.
+- **Instant Demo Access & Simulated Community Data**: Pre-seeded sample quests (`Student Sleep`, `Mobile App Usage`, `Climate Attitudes`, `Remote Work`, `Daily Pulse`) and simulated community responses (labeled `Demo data`) power Instant Reveal bars and researcher charts out of the box.
+- **Role Switching & Researcher Account**: Single-click floating switcher toggles between Participant and Researcher views without sign-in.
+- **Pricing Preview**: Free / Pro / Institution tiers are non-functional UI mockups labeled `Coming soon`.
+
+### Required Before Real Launch
+1. **Authentication & Identity Verification**: Swap `LocalStorageResboRepository` with Firebase Auth (or OAuth/SSO) and verified 18+ age/session checks.
+2. **Cloud Database & Server-Side Quality Enforcement**: Implement Firestore (or PostgreSQL) behind `IResboRepository` and validate response timing, attention checks, and XP awards server-side so client tampering cannot inflate XP or bypass quality filters.
+3. **Research Payouts & Institutional Billing**: Integrate Stripe billing for Researcher plans and compliant participant incentive/stipend fulfillment if cash/gift-card rewards are added.
+4. **Legal & Ethics Compliance**: Finalize jurisdiction-specific Terms of Service, GDPR/CCPA data-deletion pipelines, and IRB-ready informed consent templates.
+5. **Trust, Safety & Moderation**: Add automated content moderation for researcher-authored prompts and open-text participant responses, plus abuse/spam rate limiting.
+
