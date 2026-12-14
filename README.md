@@ -1,8 +1,10 @@
-# Resbo 
+# Resbo (Demo)
 
-### Research Made Interactive. Participation Made Fun.
+### One-question-at-a-time surveys, right in your browser.
 
-**Resbo** is an innovative research participation platform designed to make surveys more engaging, interactive, and enjoyable.
+**Resbo is currently an honest demo.** You can try demo surveys, create your own survey, answer it, see your own answers and export a CSV. Surveys and answers stay **only in this browser** (`localStorage`) — there is **no share link, no account and no online collection yet**, so no answer reaches a researcher. A real share-link/backend is a later decision.
+
+Live demo: https://resbo-rose.vercel.app
 
 The name Resbo comes from **Research + Bot**.
 
@@ -17,10 +19,12 @@ Instead of answering dozens of questions on a traditional form, participants int
 - Make research participation more enjoyable.
 - Improve participant engagement.
 - Encourage more consistent survey completion.
-- Connect researchers with potential participants.
+- Connect researchers with potential participants (future, needs a backend).
 - Provide researchers with organized response data.
 
-## ✨ Planned Features
+## ✨ Original vision (not in the current demo)
+
+> XP, levels, avatars, achievements and titles were removed from the demo UI on 15 Dec 2026 to keep Resbo focused on the survey itself. The sections below are the original long-term vision, not current features.
 
 ### 1. Participant Experience
 - One-question-at-a-time interface.

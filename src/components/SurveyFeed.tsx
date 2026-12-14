@@ -1,10 +1,4 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  calculateDistinctStreakDays,
-  calculatePotentialXp,
-  estimateMinutes,
-  getLevelInfo,
-} from '../domain/gamification';
 import { SURVEY_CATEGORIES, Survey, SurveyCategory } from '../domain/types';
 import {
   navigateTo,
@@ -12,28 +6,31 @@ import {
   useSurveys,
   useUser,
 } from '../store/resboStore';
-import { BoltIcon, CheckIcon, ClockIcon, SearchIcon } from './Icons';
+import { CheckIcon, ClockIcon, SearchIcon } from './Icons';
 
-type SortOption = 'newest' | 'most_answered' | 'most_xp';
+type SortOption = 'newest' | 'shortest' | 'longest';
+
+function estimateMinutes(questionCount: number): number {
+  return Math.max(1, Math.ceil((Math.max(1, questionCount) * 20) / 60));
+}
 const PAGE_SIZE = 24;
 
 interface SurveyCardProps {
   survey: Survey;
-  completedXp: number | null;
+  completed: boolean;
   inProgressQuestionNumber: number | null;
   onStart: (surveyId: string) => void;
 }
 
 const SurveyCard = React.memo(function SurveyCard({
   survey,
-  completedXp,
+  completed,
   inProgressQuestionNumber,
   onStart,
 }: SurveyCardProps) {
   const qCount = survey.questions.length;
   const mins = estimateMinutes(qCount);
-  const potentialXp = calculatePotentialXp(qCount);
-  const isCompleted = completedXp !== null;
+  const isCompleted = completed;
 
   return (
     <article className="bg-white border border-[#E5E2DC] rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-[#0F766E]/40 transition-colors">
@@ -42,8 +39,8 @@ const SurveyCard = React.memo(function SurveyCard({
           <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-[#F1EFEA] text-[#575B5E] text-xs font-semibold">
             {survey.category}
           </span>
-          <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-[#FEF3C7] text-[#B45309] text-xs font-semibold tabular-nums">
-            +{potentialXp} XP
+          <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-[#FEF3C7] text-[#B45309] text-xs font-semibold">
+            {survey.isUserCreated ? 'Your survey' : 'Demo survey'}
           </span>
         </div>
 
@@ -62,16 +59,13 @@ const SurveyCard = React.memo(function SurveyCard({
             <ClockIcon className="w-3.5 h-3.5" />
             ~{mins} min
           </span>
-          <span>
-            {survey.responseCount} {survey.responseCount === 1 ? 'response' : 'responses'}
-          </span>
         </div>
 
         {isCompleted ? (
           <div className="flex items-center justify-between gap-3">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#15803D]">
               <CheckIcon className="w-4 h-4" />
-              Completed · +{completedXp} XP
+              Completed in this browser
             </span>
             <button
               type="button"
@@ -116,15 +110,10 @@ export function SurveyFeed() {
     return () => window.clearTimeout(id);
   }, [searchInput]);
 
-  const completedMap = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const item of user.completedHistory) {
-      if (!map.has(item.surveyId)) {
-        map.set(item.surveyId, item.xpEarned);
-      }
-    }
-    return map;
-  }, [user.completedHistory]);
+  const completedIds = useMemo(
+    () => new Set(user.completedHistory.map((item) => item.surveyId)),
+    [user.completedHistory],
+  );
 
   const liveSurveys = useMemo(
     () => surveys.filter((s) => s.status === 'live'),
@@ -142,9 +131,9 @@ export function SurveyFeed() {
     });
 
     const sorted = [...list];
-    if (sortBy === 'most_answered') {
-      sorted.sort((a, b) => b.responseCount - a.responseCount);
-    } else if (sortBy === 'most_xp') {
+    if (sortBy === 'shortest') {
+      sorted.sort((a, b) => a.questions.length - b.questions.length);
+    } else if (sortBy === 'longest') {
       sorted.sort((a, b) => b.questions.length - a.questions.length);
     } else {
       sorted.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
@@ -159,11 +148,6 @@ export function SurveyFeed() {
     return filteredSurveys.slice(start, start + PAGE_SIZE);
   }, [filteredSurveys, page, totalPages]);
 
-  const levelInfo = useMemo(() => getLevelInfo(user.xp), [user.xp]);
-  const streakDays = useMemo(
-    () => calculateDistinctStreakDays(user.activeDates),
-    [user.activeDates],
-  );
 
   const handleStartSurvey = (surveyId: string) => {
     navigateTo({ name: 'take', surveyId, preview: false });
@@ -178,28 +162,16 @@ export function SurveyFeed() {
 
   return (
     <div className="resbo-enter space-y-6">
-      {/* Compact Header Summary */}
-      <section className="bg-white border border-[#E5E2DC] rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#17191A] tracking-tight">
-            Available Surveys
-          </h1>
-          <p className="mt-1 text-sm text-[#575B5E]">
-            Answer one question at a time to contribute real insights and earn XP.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <div className="px-3 py-2 rounded-xl bg-[#FEF3C7] text-[#B45309] text-sm font-semibold tabular-nums">
-            Lv {levelInfo.level} · {user.xp} XP
-          </div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#F1EFEA] text-[#17191A] text-sm font-semibold tabular-nums">
-            <BoltIcon className="w-4 h-4 text-[#0F766E]" />
-            <span>
-              {streakDays} {streakDays === 1 ? 'day' : 'days'}
-            </span>
-          </div>
-        </div>
+      {/* Demo Header */}
+      <section className="bg-white border border-[#E5E2DC] rounded-2xl p-5">
+        <h1 className="text-2xl sm:text-3xl font-bold text-[#17191A] tracking-tight">
+          Demo surveys
+        </h1>
+        <p className="mt-1 text-sm text-[#575B5E] leading-relaxed">
+          Try a survey one question at a time. This is a demo: your answers are saved only in
+          this browser, and no researcher receives them. You can also create your own survey
+          under <span className="font-semibold text-[#17191A]">My surveys</span>.
+        </p>
       </section>
 
       {/* Search, Sort & Category Filters */}
@@ -231,8 +203,8 @@ export function SurveyFeed() {
               className="w-full min-h-[44px] pl-3.5 pr-8 rounded-xl border border-[#E5E2DC] bg-white text-sm font-medium text-[#17191A] cursor-pointer"
             >
               <option value="newest">Sort: Newest</option>
-              <option value="most_answered">Sort: Most answered</option>
-              <option value="most_xp">Sort: Most XP</option>
+              <option value="shortest">Sort: Shortest</option>
+              <option value="longest">Sort: Longest</option>
             </select>
           </div>
         </div>
@@ -290,7 +262,7 @@ export function SurveyFeed() {
                 <SurveyCard
                   key={survey.id}
                   survey={survey}
-                  completedXp={completedMap.get(survey.id) ?? null}
+                  completed={completedIds.has(survey.id)}
                   inProgressQuestionNumber={inProgressQuestionNumber}
                   onStart={handleStartSurvey}
                 />

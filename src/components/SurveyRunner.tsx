@@ -1,11 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LIKERT_LABELS, RATING_VALUES, isAnswerFilled } from '../domain/analytics';
-import {
-  AchievementDef,
-  XP_COMPLETION_BONUS,
-  XP_PER_QUESTION,
-  getLevelInfo,
-} from '../domain/gamification';
 import { AnswerValue, Question } from '../domain/types';
 import {
   SubmitSurveyResult,
@@ -15,15 +9,8 @@ import {
   submitSurveyResponse,
   useInProgressMap,
   useSurveys,
-  useUser,
 } from '../store/resboStore';
-import {
-  AchievementGlyph,
-  AwardIcon,
-  CheckIcon,
-  ChevronLeftIcon,
-  StarIcon,
-} from './Icons';
+import { CheckIcon, ChevronLeftIcon, StarIcon } from './Icons';
 
 interface SurveyRunnerProps {
   surveyId: string;
@@ -39,7 +26,6 @@ function isSingleTapQuestion(type: Question['type']): boolean {
 export function SurveyRunner({ surveyId, preview = false }: SurveyRunnerProps) {
   const surveys = useSurveys();
   const inProgressMap = useInProgressMap();
-  const user = useUser();
 
   const survey = useMemo(
     () => surveys.find((s) => s.id === surveyId) ?? null,
@@ -59,7 +45,6 @@ export function SurveyRunner({ surveyId, preview = false }: SurveyRunnerProps) {
   const [validationError, setValidationError] = useState('');
   const [completionResult, setCompletionResult] = useState<SubmitSurveyResult | null>(null);
   const [previewDone, setPreviewDone] = useState(false);
-  const [displayedXp, setDisplayedXp] = useState(0);
 
   const advanceTimerRef = useRef<number | null>(null);
 
@@ -75,32 +60,6 @@ export function SurveyRunner({ surveyId, preview = false }: SurveyRunnerProps) {
       }
     };
   }, []);
-
-  // Fast XP count-up animation (220ms) honoring reduced motion
-  useEffect(() => {
-    if (!completionResult) return;
-    const target = completionResult.xpEarned;
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) {
-      setDisplayedXp(target);
-      return;
-    }
-
-    let frameId = 0;
-    const start = performance.now();
-    const duration = 220;
-    const tick = (now: number) => {
-      const progress = Math.min(1, (now - start) / duration);
-      setDisplayedXp(Math.round(progress * target));
-      if (progress < 1) {
-        frameId = window.requestAnimationFrame(tick);
-      }
-    };
-    frameId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(frameId);
-  }, [completionResult]);
 
   if (!survey) {
     return (
@@ -221,9 +180,7 @@ export function SurveyRunner({ surveyId, preview = false }: SurveyRunnerProps) {
     if (validationError && text.trim().length > 0) {
       setValidationError('');
     }
-    if (!preview) {
-      saveSurveyDraftProgress(survey.id, currentIndex, updated);
-    }
+    // Draft is saved on Next/Exit, not on every keystroke (keeps typing smooth).
   };
 
   const handleNextOrFinish = () => {
@@ -290,80 +247,27 @@ export function SurveyRunner({ surveyId, preview = false }: SurveyRunnerProps) {
   }
 
   if (completionResult) {
-    const levelInfo = getLevelInfo(user.xp);
     return (
       <div className="resbo-pop max-w-xl mx-auto bg-white border border-[#E5E2DC] rounded-2xl p-6 sm:p-8 space-y-6">
         <div className="text-center space-y-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FEF3C7] text-[#B45309] text-xs font-bold">
-            <AwardIcon className="w-4 h-4" />
-            Survey Completed
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#17191A]">Thank you for sharing</h1>
+          <div className="w-12 h-12 rounded-full bg-[#0F766E]/10 text-[#0F766E] flex items-center justify-center mx-auto">
+            <CheckIcon className="w-6 h-6" />
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#17191A]">Survey complete</h1>
           <p className="text-sm text-[#575B5E]">{survey.title}</p>
         </div>
 
-        {/* XP Earned Card */}
-        <div className="rounded-2xl bg-[#FEF3C7] border border-[#F59E0B]/30 p-5 text-center space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#B45309]">
-            XP Earned
+        <div className="rounded-2xl bg-[#F7F6F3] border border-[#E5E2DC] p-5 text-center space-y-1">
+          <p className="text-sm font-semibold text-[#17191A] tabular-nums">
+            You answered {completionResult.answeredCount} of {totalQuestions}{' '}
+            {totalQuestions === 1 ? 'question' : 'questions'}.
           </p>
-          <p className="text-4xl font-display font-bold text-[#B45309] tabular-nums">
-            +{displayedXp} XP
-          </p>
-          <p className="text-xs text-[#92400E] tabular-nums">
-            {completionResult.answeredCount} answered × {XP_PER_QUESTION} XP + {XP_COMPLETION_BONUS}{' '}
-            XP completion bonus
+          <p className="text-xs text-[#575B5E] leading-relaxed">
+            Demo only: your answers are saved in this browser. No researcher receives them.
+            See them any time under My surveys → Analytics.
           </p>
         </div>
 
-        {/* Level Progress */}
-        <div className="rounded-xl bg-[#F7F6F3] border border-[#E5E2DC] p-4 space-y-2">
-          <div className="flex items-center justify-between text-sm">
-            <span className="font-semibold text-[#17191A]">
-              Level {levelInfo.level} · {levelInfo.title}
-            </span>
-            <span className="font-semibold text-[#B45309] tabular-nums">{user.xp} XP</span>
-          </div>
-          <div className="h-2.5 rounded-full bg-[#E5E2DC] overflow-hidden">
-            <div
-              className="h-full rounded-full bg-[#D97706] transition-all duration-300"
-              style={{ width: `${levelInfo.progressPct}%` }}
-            />
-          </div>
-          <p className="text-xs text-[#575B5E] tabular-nums">
-            {levelInfo.isMaxLevel
-              ? 'Top level reached!'
-              : `${levelInfo.xpToNext} XP until Level ${levelInfo.level + 1}`}
-          </p>
-        </div>
-
-        {/* Newly Unlocked Achievements */}
-        {completionResult.newlyUnlocked.length > 0 && (
-          <div className="space-y-2">
-            <h2 className="text-sm font-bold text-[#17191A]">
-              New {completionResult.newlyUnlocked.length === 1 ? 'Achievement' : 'Achievements'}{' '}
-              Unlocked
-            </h2>
-            <div className="space-y-2">
-              {completionResult.newlyUnlocked.map((ach: AchievementDef) => (
-                <div
-                  key={ach.id}
-                  className="flex items-center gap-3 p-3 rounded-xl bg-[#FEF3C7]/60 border border-[#D97706]/30"
-                >
-                  <span className="w-10 h-10 rounded-xl bg-[#FEF3C7] text-[#B45309] flex items-center justify-center shrink-0">
-                    <AchievementGlyph iconKey={ach.iconKey} className="w-5 h-5" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold text-[#17191A]">{ach.title}</p>
-                    <p className="text-xs text-[#575B5E]">{ach.description}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Next Actions */}
         <div className="flex flex-col sm:flex-row gap-3 pt-1">
           <button
             type="button"
@@ -371,6 +275,13 @@ export function SurveyRunner({ surveyId, preview = false }: SurveyRunnerProps) {
             className="flex-1 min-h-[48px] px-5 rounded-xl border border-[#E5E2DC] bg-white hover:bg-[#F7F6F3] text-sm font-semibold text-[#17191A] cursor-pointer transition-colors"
           >
             Back to surveys
+          </button>
+          <button
+            type="button"
+            onClick={() => navigateTo({ name: 'analytics', surveyId: survey.id })}
+            className="flex-1 min-h-[48px] px-5 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white text-sm font-semibold cursor-pointer transition-colors"
+          >
+            See my answers
           </button>
           {completionResult.nextSurveyId && (
             <button
@@ -385,7 +296,7 @@ export function SurveyRunner({ surveyId, preview = false }: SurveyRunnerProps) {
                   preview: false,
                 });
               }}
-              className="flex-1 min-h-[48px] px-5 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white text-sm font-semibold cursor-pointer transition-colors"
+              className="flex-1 min-h-[48px] px-5 rounded-xl border border-[#E5E2DC] bg-white hover:bg-[#F7F6F3] text-sm font-semibold text-[#17191A] cursor-pointer transition-colors"
             >
               Answer another
             </button>
@@ -400,7 +311,7 @@ export function SurveyRunner({ surveyId, preview = false }: SurveyRunnerProps) {
       {preview && (
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-xl bg-[#FEF3C7] border border-[#F59E0B]/40 text-xs sm:text-sm text-[#92400E]">
           <span className="font-semibold">
-            Preview mode — responses are not recorded and do not award XP.
+            Preview mode — responses are not recorded.
           </span>
           <button
             type="button"

@@ -224,7 +224,7 @@ export function SurveyBuilder({ surveyId }: SurveyBuilderProps) {
           className="min-h-[44px] px-4 rounded-xl border border-[#E5E2DC] bg-white hover:bg-[#F7F6F3] text-sm font-semibold text-[#17191A] inline-flex items-center gap-2 cursor-pointer"
         >
           <EyeIcon className="w-4 h-4" />
-          <span>Live preview</span>
+          <span>Preview</span>
         </button>
       </div>
 
@@ -250,6 +250,10 @@ export function SurveyBuilder({ surveyId }: SurveyBuilderProps) {
         <h1 className="text-xl sm:text-2xl font-bold text-[#17191A]">
           {existing ? 'Edit survey' : 'Create a new survey'}
         </h1>
+        <p className="text-sm text-[#575B5E] leading-relaxed">
+          Demo: your survey is saved only in this browser. There is no share link yet, so
+          other people cannot answer it online — you can preview and answer it yourself.
+        </p>
 
         <div>
           <label htmlFor="builder-title" className="block text-sm font-semibold text-[#17191A] mb-1">
@@ -467,7 +471,7 @@ export function SurveyBuilder({ surveyId }: SurveyBuilderProps) {
         ))}
       </section>
 
-      {/* Bottom Save & Publish Bar */}
+      {/* Bottom Save Bar */}
       <div className="bg-white border border-[#E5E2DC] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <button
           type="button"
@@ -492,7 +496,7 @@ export function SurveyBuilder({ surveyId }: SurveyBuilderProps) {
             onClick={() => handleSave('live', false)}
             className="min-h-[44px] px-6 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white text-sm font-semibold cursor-pointer transition-colors"
           >
-            Publish survey
+            Make available in demo
           </button>
         </div>
       </div>

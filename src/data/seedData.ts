@@ -27,8 +27,8 @@ export const SEED_SURVEYS: Survey[] = [
     createdAt: '2026-11-28T10:00:00Z',
     updatedAt: '2026-11-28T10:00:00Z',
     isUserCreated: false,
-    startedCount: 8,
-    responseCount: 6,
+    startedCount: 0,
+    responseCount: 0,
     questions: [
       {
         id: 'st-1',
@@ -99,8 +99,8 @@ export const SEED_SURVEYS: Survey[] = [
     createdAt: '2026-11-29T12:00:00Z',
     updatedAt: '2026-11-29T12:00:00Z',
     isUserCreated: false,
-    startedCount: 6,
-    responseCount: 5,
+    startedCount: 0,
+    responseCount: 0,
     questions: [
       {
         id: 'ph-1',

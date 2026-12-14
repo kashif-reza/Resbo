@@ -114,6 +114,11 @@ export function SurveyAnalytics({ surveyId }: SurveyAnalyticsProps) {
         </div>
       </div>
 
+      <div className="px-4 py-3 rounded-xl bg-[#FEF3C7] border border-[#F59E0B]/40 text-xs sm:text-sm text-[#92400E]">
+        <span className="font-semibold">Demo analytics:</span> these numbers come only from
+        answers saved in this browser. No other participants are connected.
+      </div>
+
       {/* Title & Summary Metrics */}
       <section className="bg-white border border-[#E5E2DC] rounded-2xl p-6 space-y-5">
         <div>
@@ -126,13 +131,13 @@ export function SurveyAnalytics({ surveyId }: SurveyAnalyticsProps) {
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="rounded-xl bg-[#F7F6F3] border border-[#E5E2DC] p-4">
-            <p className="text-xs font-semibold text-[#575B5E]">Total responses</p>
+            <p className="text-xs font-semibold text-[#575B5E]">Your answers (this browser)</p>
             <p className="mt-1 text-2xl font-display font-bold text-[#17191A] tabular-nums">
               {summary.totalResponses}
             </p>
           </div>
           <div className="rounded-xl bg-[#F7F6F3] border border-[#E5E2DC] p-4">
-            <p className="text-xs font-semibold text-[#575B5E]">Started</p>
+            <p className="text-xs font-semibold text-[#575B5E]">Started (this browser)</p>
             <p className="mt-1 text-2xl font-display font-bold text-[#17191A] tabular-nums">
               {summary.startedCount}
             </p>
@@ -251,9 +256,9 @@ export function SurveyAnalytics({ surveyId }: SurveyAnalyticsProps) {
         </div>
       ) : surveyResponses.length === 0 ? (
         <div className="bg-white border border-[#E5E2DC] rounded-2xl p-8 text-center">
-          <h2 className="text-lg font-bold text-[#17191A]">No responses recorded yet</h2>
+          <h2 className="text-lg font-bold text-[#17191A]">No answers from you yet</h2>
           <p className="mt-1 text-sm text-[#575B5E]">
-            Publish this survey and switch to Participant mode to submit an answer.
+            Make this survey available, then answer it from the Surveys tab. Your answers will appear here.
           </p>
         </div>
       ) : (

@@ -1,5 +1,5 @@
 {
   "name": "Resbo",
-  "description": "Fast, engaging research survey platform where participants earn XP, levels, and achievements one question at a time while researchers build surveys, track analytics, and export CSV results.",
+  "description": "Resbo demo: one-question-at-a-time surveys in your browser only. Create a survey, answer it, see your own answers and export CSV. No share link or online collection yet.",
   "requestFramePermissions": []
 }

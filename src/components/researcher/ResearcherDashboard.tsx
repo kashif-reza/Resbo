@@ -15,7 +15,7 @@ import { ChartBarIcon, CopyIcon, EditIcon, PlusIcon, TrashIcon } from '../Icons'
 const PAGE_SIZE = 25;
 
 const STATUS_BADGE: Record<SurveyStatus, { label: string; classes: string }> = {
-  live: { label: 'Live', classes: 'bg-[#15803D]/10 text-[#15803D]' },
+  live: { label: 'Available in demo', classes: 'bg-[#15803D]/10 text-[#15803D]' },
   draft: { label: 'Draft', classes: 'bg-[#FEF3C7] text-[#B45309]' },
   closed: { label: 'Closed', classes: 'bg-[#F1EFEA] text-[#575B5E]' },
 };
@@ -61,8 +61,8 @@ const SurveyRow = React.memo(function SurveyRow({
         <h2 className="text-lg font-bold text-[#17191A] truncate">{survey.title}</h2>
         <p className="text-xs text-[#575B5E] tabular-nums">
           {survey.questions.length} {survey.questions.length === 1 ? 'question' : 'questions'} ·{' '}
-          {responseCount} {responseCount === 1 ? 'response' : 'responses'} · {completionRate}%
-          completion
+          {responseCount} of your {responseCount === 1 ? 'answer' : 'answers'} in this browser ·{' '}
+          {completionRate}% completion
         </p>
       </div>
 
@@ -100,10 +100,10 @@ const SurveyRow = React.memo(function SurveyRow({
           className="min-h-[44px] px-3.5 rounded-xl border border-[#E5E2DC] bg-white hover:bg-[#F7F6F3] text-xs sm:text-sm font-semibold text-[#17191A] cursor-pointer"
         >
           {survey.status === 'live'
-            ? 'Close'
+            ? 'Hide'
             : survey.status === 'closed'
-              ? 'Reopen'
-              : 'Publish'}
+              ? 'Show again'
+              : 'Make available'}
         </button>
 
         <button
@@ -173,11 +173,11 @@ export function ResearcherDashboard() {
       <section className="bg-white border border-[#E5E2DC] rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-[#17191A] tracking-tight">
-            Research Workspace
+            My surveys (demo)
           </h1>
           <p className="mt-1 text-sm text-[#575B5E]">
-            Create surveys, monitor live completion rates, inspect answer distributions, and export
-            CSV data.
+            Create your own survey, answer it yourself, see your answers and export a CSV.
+            Everything stays in this browser — there is no share link or online collection yet.
           </p>
         </div>
 
@@ -200,13 +200,13 @@ export function ResearcherDashboard() {
           </p>
         </div>
         <div className="bg-white border border-[#E5E2DC] rounded-2xl p-4">
-          <p className="text-xs font-semibold text-[#575B5E]">Live right now</p>
+          <p className="text-xs font-semibold text-[#575B5E]">Available in demo</p>
           <p className="mt-1 text-2xl font-display font-bold text-[#0F766E] tabular-nums">
             {metrics.liveCount}
           </p>
         </div>
         <div className="bg-white border border-[#E5E2DC] rounded-2xl p-4">
-          <p className="text-xs font-semibold text-[#575B5E]">Total responses</p>
+          <p className="text-xs font-semibold text-[#575B5E]">Your answers (this browser)</p>
           <p className="mt-1 text-2xl font-display font-bold text-[#17191A] tabular-nums">
             {metrics.totalResponses}
           </p>
@@ -238,7 +238,7 @@ export function ResearcherDashboard() {
                   : 'bg-white border-[#E5E2DC] text-[#575B5E] hover:text-[#17191A]'
               }`}
             >
-              {status === 'all' ? 'All surveys' : status}
+              {status === 'all' ? 'All surveys' : status === 'live' ? 'available' : status}
             </button>
           );
         })}
@@ -249,7 +249,7 @@ export function ResearcherDashboard() {
         <div className="bg-white border border-[#E5E2DC] rounded-2xl p-8 text-center space-y-3">
           <h2 className="text-lg font-bold text-[#17191A]">No surveys in this view</h2>
           <p className="text-sm text-[#575B5E]">
-            Create a new survey to start collecting responses, or switch status filters.
+            Create a new survey to try it yourself, or switch status filters.
           </p>
           <button
             type="button"
@@ -306,7 +306,7 @@ export function ResearcherDashboard() {
         title="Delete survey?"
         description={
           pendingDelete
-            ? `Deleting "${pendingDelete.title}" removes the survey and all ${pendingDelete.responseCount} recorded responses from this browser.`
+            ? `Deleting "${pendingDelete.title}" removes the survey and your recorded answers from this browser.`
             : ''
         }
         confirmLabel="Delete survey"

@@ -1,12 +1,7 @@
 import { useSyncExternalStore } from 'react';
-import { DEFAULT_USER_PROFILE, SEED_RESPONSES, SEED_SURVEYS } from '../data/seedData';
+import { DEFAULT_USER_PROFILE, SEED_SURVEYS } from '../data/seedData';
 import { isAnswerFilled } from '../domain/analytics';
-import {
-  AchievementDef,
-  calculateSurveyXp,
-  evaluateAchievements,
-  getLocalCalendarDate,
-} from '../domain/gamification';
+import { getLocalCalendarDate } from '../domain/gamification';
 import {
   AnswerValue,
   AppMode,
@@ -37,15 +32,15 @@ function createInitialState(): PersistedState {
     },
     surveys: SEED_SURVEYS.map((s) => ({
       ...s,
+      startedCount: 0,
+      responseCount: 0,
       questions: s.questions.map((q) => ({
         ...q,
         options: q.options ? [...q.options] : undefined,
       })),
     })),
-    responses: SEED_RESPONSES.map((r) => ({
-      ...r,
-      answers: { ...r.answers },
-    })),
+    // Honest demo: no invented participants. Only the user's own answers exist.
+    responses: [],
     inProgress: {},
   };
 }
@@ -70,6 +65,20 @@ function loadPersistedState(): PersistedState {
       ) {
         loaded = createInitialState();
       } else {
+        const ownResponses = parsed.responses.filter(
+          (r) => !String(r.id).startsWith('seed-resp-'),
+        );
+        const seedSurveyIds = new Set(SEED_SURVEYS.map((s) => s.id));
+        const recountedSurveys = parsed.surveys.map((s) => {
+          const ownCount = ownResponses.filter((r) => r.surveyId === s.id).length;
+          return {
+            ...s,
+            responseCount: ownCount,
+            startedCount: seedSurveyIds.has(s.id)
+              ? ownCount
+              : Math.max(s.startedCount ?? 0, ownCount),
+          };
+        });
         loaded = {
           version: 2,
           user: {
@@ -87,8 +96,8 @@ function loadPersistedState(): PersistedState {
               ? parsed.user.completedHistory
               : [],
           },
-          surveys: parsed.surveys,
-          responses: parsed.responses,
+          surveys: recountedSurveys,
+          responses: ownResponses,
           inProgress: parsed.inProgress && typeof parsed.inProgress === 'object' ? parsed.inProgress : {},
         };
       }
@@ -124,8 +133,8 @@ function parseHashRoute(hash: string): RouteView {
       return { name: 'take', surveyId: parts[1], preview: false };
     }
   }
-  if (parts[0] === 'progress') return { name: 'progress' };
-  if (parts[0] === 'profile') return { name: 'profile' };
+  // Old progress/profile links now land on the survey list.
+  if (parts[0] === 'progress' || parts[0] === 'profile') return { name: 'feed' };
   if (parts[0] === 'research') {
     if (parts[1] === 'new') return { name: 'builder' };
     if (parts[1] && parts[2] === 'edit') return { name: 'builder', surveyId: parts[1] };
@@ -443,11 +452,7 @@ export function saveSurveyDraftProgress(
 
 export interface SubmitSurveyResult {
   response: SurveyResponse;
-  xpEarned: number;
   answeredCount: number;
-  previousXp: number;
-  newXp: number;
-  newlyUnlocked: AchievementDef[];
   nextSurveyId: string | null;
 }
 
@@ -468,18 +473,14 @@ export function submitSurveyResponse(
     }
   }
 
-  const xpEarned = calculateSurveyXp(answeredCount);
-  const previousXp = state.user.xp;
-  const newXp = previousXp + xpEarned;
-
   const response: SurveyResponse = {
     id: `resp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     surveyId: survey.id,
-    respondentName: state.user.displayName || 'Participant',
+    respondentName: 'You (this browser)',
     submittedAt: nowIso,
     answers: { ...answers },
     answeredCount,
-    xpEarned,
+    xpEarned: 0,
   };
 
   const nextResponses = [response, ...state.responses];
@@ -498,7 +499,7 @@ export function submitSurveyResponse(
     surveyId: survey.id,
     surveyTitle: survey.title,
     category: survey.category,
-    xpEarned,
+    xpEarned: 0,
     answeredCount,
     totalQuestions: survey.questions.length,
     completedAt: nowIso,
@@ -508,24 +509,12 @@ export function submitSurveyResponse(
     ? state.user.activeDates
     : [...state.user.activeDates, todayDate];
 
-  const preliminaryUser: UserProfile = {
+  const nextUser: UserProfile = {
     ...state.user,
-    xp: newXp,
     totalQuestionsAnswered: state.user.totalQuestionsAnswered + answeredCount,
     completedSurveysCount: state.user.completedSurveysCount + 1,
     activeDates: nextActiveDates,
     completedHistory: [historyItem, ...state.user.completedHistory],
-  };
-
-  const { allUnlockedIds, newlyUnlocked } = evaluateAchievements({
-    user: preliminaryUser,
-    surveys: nextSurveys,
-    responses: nextResponses,
-  });
-
-  const nextUser: UserProfile = {
-    ...preliminaryUser,
-    unlockedAchievementIds: allUnlockedIds,
   };
 
   const nextInProgress = { ...state.inProgress };
@@ -551,11 +540,7 @@ export function submitSurveyResponse(
 
   return {
     response,
-    xpEarned,
     answeredCount,
-    previousXp,
-    newXp,
-    newlyUnlocked,
     nextSurveyId: (unansweredLive ?? fallbackLive)?.id ?? null,
   };
 }
@@ -570,10 +555,7 @@ export interface SaveSurveyInput {
   questions: Question[];
 }
 
-export function saveResearcherSurvey(input: SaveSurveyInput): {
-  survey: Survey;
-  newlyUnlocked: AchievementDef[];
-} {
+export function saveResearcherSurvey(input: SaveSurveyInput): { survey: Survey } {
   const nowIso = new Date().toISOString();
   const existing = input.id ? state.surveys.find((s) => s.id === input.id) : undefined;
 
@@ -613,28 +595,16 @@ export function saveResearcherSurvey(input: SaveSurveyInput): {
     ? state.surveys.map((s) => (s.id === existing.id ? savedSurvey : s))
     : [savedSurvey, ...state.surveys];
 
-  const { allUnlockedIds, newlyUnlocked } = evaluateAchievements({
-    user: state.user,
-    surveys: nextSurveys,
-    responses: state.responses,
-  });
-
-  const nextUser: UserProfile =
-    allUnlockedIds.length !== state.user.unlockedAchievementIds.length
-      ? { ...state.user, unlockedAchievementIds: allUnlockedIds }
-      : state.user;
-
   state = {
     ...state,
     surveys: nextSurveys,
-    user: nextUser,
   };
 
-  notify(nextUser !== state.user ? ['surveys', 'user'] : ['surveys', 'user']);
+  notify(['surveys']);
   schedulePersist();
   flushPersist();
 
-  return { survey: savedSurvey, newlyUnlocked };
+  return { survey: savedSurvey };
 }
 
 export function duplicateSurvey(surveyId: string): Survey | null {
@@ -660,18 +630,12 @@ export function duplicateSurvey(surveyId: string): Survey | null {
   };
 
   const nextSurveys = [duplicated, ...state.surveys];
-  const { allUnlockedIds } = evaluateAchievements({
-    user: state.user,
-    surveys: nextSurveys,
-    responses: state.responses,
-  });
 
   state = {
     ...state,
     surveys: nextSurveys,
-    user: { ...state.user, unlockedAchievementIds: allUnlockedIds },
   };
-  notify(['surveys', 'user']);
+  notify(['surveys']);
   schedulePersist();
   return duplicated;
 }
